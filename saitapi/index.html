@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .controls { margin-bottom: 20px; padding: 15px; background: #f5f5f5; border-radius: 8px; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .product-card { border: 1px solid #ddd; padding: 15px; border-radius: 8px; 
+
+background: #fff; }
+        .product-card h3 { margin-top: 0; color: #333; }
+        .price { color: #27ae60; font-weight: bold; font-size: 1.2em; }
+        select, button { padding: 8px 15px; margin-right: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>Каталог товаров</h1>
+
+    <div class="controls">
+        <label>Категория: 
+            <select id="categoryFilter">
+                <option value="">Все категории</option>
+            </select>
+        </label>
+
+        <label>Сортировка: 
+            <button onclick="loadData('price_asc')">По цене (возр)</button>
+            <button onclick="loadData('price_desc')">По цене (убыв)</button>
+            <button onclick="resetFilters()">Сбросить</button>
+        </label>
+    </div>
+
+    <div id="productsContainer" class="products-grid"></div>
+
+    <script>
+        //функция сброса фильтров 
+        function resetFilters() {
+            document.getElementById('categoryFilter').value = '';
+            loadData('');//перезагружаем данные
+        }
+        // Функция загрузки данных
+        async function loadData(sort = '') {
+
+            const category = document.getElementById('categoryFilter').value;
+            let url = 'api/index.php?';
+            
+            if (category) url += `category=${category}&`;
+            if (sort) url += `sort=${sort}`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                // Заполняем категории 
+                const catSelect = document.getElementById('categoryFilter');
+
+                if (catSelect.options.length === 1) {
+                    data.categories.forEach(cat => {
+                        const option = document.createElement('option');
+                        option.value = cat.id;
+                        option.textContent = cat.name;
+                        catSelect.appendChild(option);
+                    });
+                }
+
+                // Вывод товаров через цикл
+                const container = document.getElementById('productsContainer');
+                container.innerHTML = '';
+
+                if (data.products.error) {
+                    container.innerHTML = '<p>Товары не найдены</p>';
+                    return;
+                }
+
+                data.products.forEach(product => {
+                    const card = document.createElement('div');
+                    card.className = 'product-card';
+                    card.innerHTML = `
+                        <h3>${product.name}</h3>
+                        <p class="price">${product.price} ₽</p>
+                        <p>${product.description}</p>
+                    `;
+                    container.appendChild(card);
+
+                });
+
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+            }
+        }
+
+        // изменения категории
+        document.getElementById('categoryFilter').addEventListener('change', () => loadData());
+
+        
+        loadData();
+    </script>
+</body>
+</html>
